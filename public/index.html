@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="monetag" content="86856771f5cc70e9df06077e8030ba9d">
+    <title>Earn Coins</title>
+    <!-- Telegram Web App SDK -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: var(--tg-theme-bg-color, #ffffff);
+            color: var(--tg-theme-text-color, #000000);
+            text-align: center;
+            padding: 20px;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .ad-container {
+            width: 100%;
+            height: 250px;
+            background-color: var(--tg-theme-secondary-bg-color, #f0f0f0);
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 20px;
+            border: 2px dashed #ccc;
+        }
+        .btn {
+            background-color: var(--tg-theme-button-color, #2481cc);
+            color: var(--tg-theme-button-text-color, #ffffff);
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            max-width: 300px;
+            font-weight: bold;
+            opacity: 0.5;
+            pointer-events: none;
+            transition: 0.3s;
+        }
+        .btn.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        #status {
+            margin-top: 15px;
+            font-size: 16px;
+            color: #ff3b30;
+        }
+        .success {
+            color: #34c759 !important;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>Watch Ad to Earn 💰</h2>
+    
+    <div class="ad-container">
+        <!-- Monetag Ad Script Placeholder -->
+        <p>Monetag Ad Space</p>
+        <!-- You can paste Monetag Banner or Vignette script here -->
+    </div>
+
+    <p id="timerText">Please wait <span id="time">15</span> seconds...</p>
+    
+    <button id="claimBtn" class="btn" onclick="claimReward()">Claim Reward</button>
+    <p id="status"></p>
+
+    <script>
+        // Initialize Telegram Mini App
+        const tg = window.Telegram.WebApp;
+        tg.expand(); // Expand to full screen
+
+        let timeLeft = 15;
+        const timerElement = document.getElementById("time");
+        const claimBtn = document.getElementById("claimBtn");
+        const timerText = document.getElementById("timerText");
+        const statusEl = document.getElementById("status");
+
+        const countdown = setInterval(() => {
+            timeLeft--;
+            timerElement.innerText = timeLeft;
+            
+            if (timeLeft <= 0) {
+                clearInterval(countdown);
+                timerText.innerText = "You can now claim your reward!";
+                claimBtn.classList.add("active");
+            }
+        }, 1000);
+
+        async function claimReward() {
+            if (timeLeft > 0) return;
+            
+            claimBtn.innerText = "Claiming...";
+            claimBtn.classList.remove("active");
+
+            try {
+                // We send initData to the backend for secure verification
+                const initData = tg.initData;
+
+                const response = await fetch('/api/reward', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ initData: initData })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    statusEl.innerText = "Reward Claimed Successfully! 🎉";
+                    statusEl.className = "success";
+                    setTimeout(() => tg.close(), 3000); // Close app after 3s
+                } else {
+                    statusEl.innerText = "Error: " + (data.message || "Failed to claim");
+                }
+            } catch (err) {
+                statusEl.innerText = "Server Error! Please try again.";
+            }
+            
+            claimBtn.innerText = "Claim Reward";
+            setTimeout(() => claimBtn.classList.add("active"), 5000); // Allow retry after 5s
+        }
+    </script>
+</body>
+</html>
